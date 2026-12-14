@@ -57,6 +57,13 @@ func (a *agent) work() {
 	var err error
 	var data, leftdata []byte
 	for {
+		// Exit on shutdown. The read() below only breaks out of the
+		// loop on connection errors; once shuttingDown is true that
+		// code is skipped, so without this the loop busy-spins at
+		// 100% CPU instead of returning.
+		if a.worker.isShuttingDown() {
+			break
+		}
 		if !a.worker.isShuttingDown() {
 			if data, err = a.read(); err != nil {
 				if opErr, ok := err.(*net.OpError); ok {
